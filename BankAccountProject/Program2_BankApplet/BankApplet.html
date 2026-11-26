@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Bank Applet</title>
+</head>
+<body>
+    <h1>BankApplet Demo</h1>
+    <p>
+        This HTML file passes parameters to the Java applet using <code>&lt;param&gt;</code> tags.
+        Run it with JDK 8 <code>appletviewer</code>.
+    </p>
+
+    <!--
+        The applet tag loads BankApplet.class.
+        Width and height define the applet display area.
+    -->
+    <applet code="BankApplet.class" width="500" height="220">
+        <param name="accountHolderName" value="Alice Banda">
+        <param name="bankName" value="National Bank of Malawi">
+        Your browser does not support Java applets.
+    </applet>
+</body>
+</html>

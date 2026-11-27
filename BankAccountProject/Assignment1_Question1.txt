@@ -1,0 +1,264 @@
+DMI ST. JOHN THE BAPTIST UNIVERSITY, MANGOCHI
+Department of Computer Science and Information Technology
+Programme: BSC
+Course: Programming in Java (351 CS 2204)
+Assignment: 1
+Question: 1
+Total Marks: 20
+Submission Deadline: Friday, 27 November 2026
+
+Full Name: ALFRED BANDA 
+Registration Number: 25311351001
+
+
+QUESTION 1: EXCEPTION HANDLING, MULTITHREADING AND APPLETS
+
+
+INTRODUCTION
+
+Java multithreading allows several parts of a program to execute concurrently.
+This program demonstrates a bank account shared by a depositor and a withdrawer.
+It uses synchronization to protect the account balance, custom exception handling
+for invalid withdrawals, thread communication for insufficient funds, and thread
+coordination using priorities and join(). A separate legacy applet displays account
+information supplied through HTML parameters.
+
+
+BODY
+
+1. Shared Bank Account and Synchronization
+
+The BankAccount class stores the account holder's name and the current balance.
+Both deposit() and withdraw() are synchronized. Synchronization ensures that only
+one thread changes or reads the balance while executing these methods. This prevents
+two threads from producing an inconsistent or corrupted balance.
+
+The following is the relevant deposit and withdrawal structure:
+
+public class BankAccount {
+    private double balance;
+
+    public synchronized void deposit(double amount) {
+        balance += amount;
+        notifyAll();
+    }
+
+    public synchronized void withdraw(double amount)
+            throws InsufficientFundsException, InterruptedException {
+
+        if (amount > 500000) {
+            throw new InsufficientFundsException(
+                    "Withdrawal exceeds the MWK 500,000 limit.");
+        }
+
+        while (balance < amount) {
+            wait();
+        }
+
+        balance -= amount;
+        notifyAll();
+    }
+
+    public synchronized double getBalance() {
+        return balance;
+    }
+}
+
+The deposit() method increases the balance and calls notifyAll() so that waiting
+withdrawal threads can check whether enough money is now available.
+
+
+2. Custom Checked Exception
+
+A checked exception must extend Exception and is normally declared using throws.
+InsufficientFundsException is user-defined because it represents a bank-specific
+business rule:
+
+public class InsufficientFundsException extends Exception {
+    public InsufficientFundsException(String message) {
+        super(message);
+    }
+}
+
+The withdraw() method declares throws InsufficientFundsException and throws this
+exception when the requested withdrawal exceeds MWK 500,000. A withdrawal that
+does not exceed the limit but is larger than the available balance is not an
+exception. Instead, it is handled using wait() and notifyAll().
+
+
+3. Keyboard Input and Exception Handling
+
+The main program reads the account holder's name and opening balance using Scanner.
+A try block contains the normal input and thread operations. catch
+(InputMismatchException) handles invalid numeric input, and finally always displays
+a closing message and closes the Scanner.
+
+Scanner scanner = new Scanner(System.in);
+
+try {
+    System.out.print("Enter account holder name: ");
+    String name = scanner.nextLine();
+
+    System.out.print("Enter opening balance (MWK): ");
+    double balance = scanner.nextDouble();
+
+    // Create and process the bank account.
+} catch (InputMismatchException e) {
+    System.out.println(
+        "Invalid input: Enter a numeric value for the opening balance.");
+} finally {
+    System.out.println(
+        "Thank you for using the Multithreaded Bank Account System.");
+    scanner.close();
+}
+
+If a negative opening balance is entered, the program can set it to zero. A
+NoSuchElementException is also avoided by using a valid, complete input sequence.
+
+
+4. Depositor and Withdrawer Threads
+
+The Depositor class extends Thread, which means it defines a thread rather than a
+task that must be wrapped in Thread:
+
+public class Depositor extends Thread {
+    private final BankAccount account;
+
+    public void run() {
+        try {
+            for (int i = 0; i < 5; i++) {
+                account.deposit(50000);
+                Thread.sleep(1000);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+
+The Withdrawer class implements Runnable. It can therefore be given to a Thread
+object:
+
+public class Withdrawer implements Runnable {
+    private final BankAccount account;
+
+    public void run() {
+        try {
+            for (int i = 0; i < 5; i++) {
+                account.withdraw(30000);
+                Thread.sleep(800);
+            }
+        } catch (InsufficientFundsException e) {
+            System.out.println(e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+
+Both worker types perform at least five transactions. sleep() introduces a short
+processing delay. The depositor and withdrawer are assigned different priorities,
+for example MAX_PRIORITY and MIN_PRIORITY. Priorities are hints to the thread
+scheduler and do not guarantee a fixed execution order.
+
+
+5. Inter-Thread Communication
+
+When withdraw() finds that the current balance is smaller than the requested
+withdrawal, it prints a waiting message and calls wait() inside a while loop:
+
+while (balance < amount) {
+    wait();
+}
+
+Calling wait() releases the synchronized method's monitor and pauses the withdrawer.
+After a deposit, deposit() calls notifyAll(). The notification wakes waiting threads;
+each withdrawer rechecks the while condition, and if enough funds are available, it
+subtracts the amount. The while loop is important because notification does not
+guarantee that the thread will resume at exactly the moment enough funds exist.
+It prevents an incorrect withdrawal after an interrupted or duplicate notification.
+
+
+6. Starting Threads and Joining Them
+
+The main program creates one shared BankAccount object and passes it to both worker
+types. It assigns names and priorities, starts the threads, and calls join():
+
+Depositor depositor = new Depositor(account);
+Thread withdrawer = new Thread(
+        new Withdrawer(account), "Withdrawer-Thread");
+
+depositor.setPriority(Thread.MAX_PRIORITY);
+withdrawer.setPriority(Thread.MIN_PRIORITY);
+
+depositor.start();
+withdrawer.start();
+
+depositor.join();
+withdrawer.join();
+
+System.out.printf("Final balance: MWK %.2f%n", account.getBalance());
+
+join() makes the main thread wait until both worker threads finish. Consequently,
+the final balance is printed only after all deposits and withdrawals are complete.
+Every attempted deposit or withdrawal is displayed in its corresponding method.
+Synchronization ensures that each balance update is applied safely.
+
+
+7. Java Applet
+
+The second program is a legacy applet. It extends java.applet.Applet and reads values
+from HTML param elements using getParameter():
+
+public class BankApplet extends Applet {
+    private String accountHolderName;
+    private String bankName;
+
+    public void init() {
+        accountHolderName = getParameter("accountHolderName");
+        bankName = getParameter("bankName");
+        System.out.println("init(): Applet initialized.");
+    }
+
+    public void start() {
+        System.out.println("start(): Applet started.");
+    }
+
+    public void paint(Graphics g) {
+        g.drawString(
+            "Account Holder: " + accountHolderName, 20, 80);
+        g.drawString("Bank Name: " + bankName, 20, 110);
+    }
+
+    public void stop() {
+        System.out.println("stop(): Applet stopped.");
+    }
+
+    public void destroy() {
+        System.out.println("destroy(): Applet destroyed.");
+    }
+}
+
+The HTML document passes the values as parameters:
+
+<applet code="BankApplet.class" width="500" height="220">
+    <param name="accountHolderName" value="Alice Banda">
+    <param name="bankName" value="National Bank of Malawi">
+</applet>
+
+The init() method obtains both parameter values. paint(Graphics g) displays them
+when the applet is drawn. start(), stop(), and destroy() implement the applet
+lifecycle. Java applets are not supported by current browsers or modern JDK
+versions, so this part should be compiled and run with JDK 8 using appletviewer.
+
+
+CONCLUSION
+
+The completed program demonstrates checked exception handling, synchronized
+shared data, two methods of creating threads, thread priorities, sleep(), wait()
+and notifyAll(), join(), and keyboard input exception handling. The custom
+InsufficientFundsException prevents withdrawals above MWK 500,000, while wait()
+and notifyAll() coordinate withdrawals that temporarily exceed the available
+balance. Joining both threads ensures that the main thread displays the final
+balance after all transactions finish. The applet example also shows how to obtain
+and display information supplied through HTML parameter tags.
